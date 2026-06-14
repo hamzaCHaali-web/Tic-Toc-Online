@@ -1,0 +1,2088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Tic-Tac-Toe</title>
+  <script src="/lib/peerjs.min.js"></script>
+  <style>
+/* fonts.css */
+@font-face {
+  font-family: 'Rubik';
+  font-style: normal;
+  font-weight: 400 700;
+  src: url('lib/rubik-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Teko';
+  font-style: normal;
+  font-weight: 500 700;
+  src: url('lib/teko-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+:root {
+  --bg: #08070e;
+  --bg2: #100e1c;
+  --surface: #151225;
+  --surface2: #1f1b35;
+  --border: rgba(255, 255, 255, 0.06);
+  --border-h: rgba(255, 255, 255, 0.12);
+  --text: #efedf5;
+  --text2: #9890b8;
+  --text3: #5c5478;
+  --x: #ff2d78;
+  --x-glow: rgba(255, 45, 120, 0.35);
+  --x-bg: rgba(255, 45, 120, 0.08);
+  --o: #00e5ff;
+  --o-glow: rgba(0, 229, 255, 0.35);
+  --o-bg: rgba(0, 229, 255, 0.08);
+  --accent: #7c3aed;
+  --accent-glow: rgba(124, 58, 237, 0.3);
+  --gold: #ffd700;
+  --gold-glow: rgba(255, 215, 0, 0.25);
+  --green: #22c55e;
+  --red: #ef4444;
+  --orange: #f59e0b;
+  --r-sm: 8px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --font-display: 'Teko', sans-serif;
+  --font-ui: 'Rubik', sans-serif;
+  --t: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --drawer-h: 300px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--font-ui);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(124, 58, 237, 0.06) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 50% at 80% 100%, rgba(255, 45, 120, 0.04) 0%, transparent 60%);
+}
+input, button, select { font-family: var(--font-ui); font-size: inherit; outline: none; }
+.app {
+  max-width: 480px;
+  margin: 0 auto;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.screen { display: none; height: 100%; flex-direction: column; }
+.screen.active { display: flex; }
+#lobby-screen {
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px;
+  gap: 20px;
+}
+.brand { text-align: center; }
+.logo-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 2.2rem;
+  font-weight: 700;
+  margin-bottom: 2px;
+  font-family: var(--font-display);
+}
+.lm-x { color: var(--x); text-shadow: 0 0 20px var(--x-glow), 0 0 40px var(--x-glow); }
+.lm-o { color: var(--o); text-shadow: 0 0 20px var(--o-glow), 0 0 40px var(--o-glow); }
+.logo-text {
+  font-family: var(--font-display);
+  font-size: 2.8rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 2px;
+  background: linear-gradient(135deg, var(--x) 0%, var(--accent) 50%, var(--o) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.logo-sub {
+  font-family: var(--font-ui);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 3px;
+  color: var(--text3);
+  margin-top: 4px;
+}
+.lobby-panel {
+  width: 100%;
+  max-width: 360px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 24px 20px 20px;
+  animation: fadeUp 0.4s ease;
+}
+.field { margin-bottom: 14px; }
+.field label {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  color: var(--text3);
+  margin-bottom: 5px;
+}
+.field input {
+  width: 100%;
+  padding: 12px 14px;
+  min-height: 48px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-size: 0.95rem;
+  transition: border-color var(--t);
+}
+.field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+.size-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.s-btn {
+  padding: 8px 4px;
+  min-height: 40px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text2);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--t);
+  -webkit-tap-highlight-color: transparent;
+}
+.s-btn:active { transform: scale(0.95); }
+.s-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-glow);
+  color: var(--text);
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+.win-hint {
+  font-size: 0.65rem;
+  color: var(--text3);
+  margin-top: 6px;
+  text-align: center;
+  letter-spacing: 0.5px;
+}
+.lobby-actions { display: flex; gap: 8px; margin-top: 18px; }
+.lobby-actions .btn { flex: 1; }
+.join-area { margin-top: 16px; animation: fadeUp 0.25s ease; }
+.divider { height: 1px; background: var(--border); margin-bottom: 14px; }
+.pin-label {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  color: var(--text3);
+  margin-bottom: 8px;
+  text-align: center;
+}
+.pin-digits {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+.p-digit {
+  width: 52px;
+  height: 58px;
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-family: var(--font-display);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  color: var(--text);
+  transition: border-color var(--t);
+}
+.p-digit:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+.pin-actions { display: flex; gap: 8px; justify-content: center; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 24px;
+  min-height: 48px;
+  border: none;
+  border-radius: var(--r-sm);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all var(--t);
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active { transform: scale(0.96); }
+.btn.primary {
+  background: linear-gradient(135deg, var(--accent), #6d28d9);
+  color: #fff;
+  box-shadow: 0 4px 16px var(--accent-glow);
+}
+.btn.primary:active { box-shadow: 0 2px 8px var(--accent-glow); }
+.btn.ghost {
+  background: transparent;
+  color: var(--text2);
+  border: 1px solid var(--border);
+}
+.btn.ghost:active { background: rgba(255, 255, 255, 0.04); }
+.btn.tight { padding: 10px 18px; min-height: 40px; font-size: 0.75rem; }
+.btn.small { padding: 10px 16px; min-height: 36px; font-size: 0.72rem; letter-spacing: 0.5px; }
+#waiting-screen {
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.waiting-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 32px 24px;
+  text-align: center;
+  max-width: 340px;
+  width: 100%;
+  animation: fadeUp 0.4s ease;
+}
+.wait-title {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: var(--text);
+  margin-bottom: 20px;
+}
+.pin-show {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+.ps-digit {
+  width: 56px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  text-shadow: 0 0 12px var(--accent-glow);
+}
+.wait-hint { font-size: 0.75rem; color: var(--text3); margin: 10px 0 16px; }
+.wait-anim { display: flex; gap: 6px; justify-content: center; margin-bottom: 10px; }
+.w-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: wDot 1.4s ease-in-out infinite;
+}
+.w-dot:nth-child(2) { animation-delay: 0.2s; }
+.w-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes wDot {
+  0%, 80%, 100% { opacity: 0.2; transform: scale(0.8); }
+  40% { opacity: 1; transform: scale(1); }
+}
+.wait-msg { font-size: 0.82rem; color: var(--text2); margin-bottom: 18px; }
+#copy-room-btn { margin-bottom: 6px; }
+.top-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 10px 4px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  z-index: 10;
+  gap: 2px;
+}
+.vs-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.vs-player {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--r-sm);
+  transition: background var(--t);
+}
+.vs-player.glow { background: rgba(255, 255, 255, 0.04); }
+.vs-name {
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 72px;
+}
+.vs-sym {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  font-family: var(--font-display);
+}
+.x-color { color: var(--x); background: var(--x-bg); }
+.o-color { color: var(--o); background: var(--o-bg); }
+.vs-div {
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: var(--text3);
+  text-transform: uppercase;
+}
+.vs-status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.s-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.s-dot.on { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.s-dot.off { background: var(--red); box-shadow: 0 0 6px var(--red); }
+.s-dot.busy { background: var(--orange); animation: dotPulse 1s infinite; }
+@keyframes dotPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+.s-room {
+  font-size: 0.48rem;
+  font-family: monospace;
+  color: var(--text3);
+  letter-spacing: 0.5px;
+}
+.s-turn {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: var(--text2);
+  text-align: center;
+  padding: 2px 8px;
+  border-radius: 10px;
+  transition: all var(--t);
+}
+.s-turn.my-turn {
+  color: var(--text);
+  background: var(--accent-glow);
+  animation: glowPulse 1.6s ease-in-out infinite;
+}
+@keyframes glowPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(124, 58, 237, 0.15); }
+  50% { box-shadow: 0 0 10px 3px rgba(124, 58, 237, 0.1); }
+}
+.arena {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  min-height: 0;
+}
+.frame {
+  width: 100%;
+  max-width: min(85vmin, 420px);
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.board {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 3px;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: var(--r-sm);
+}
+.cell {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.025);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+  font-weight: 700;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  position: relative;
+  font-family: var(--font-display);
+}
+.cell:active:not(.taken):not(.game-over) {
+  transform: scale(0.93);
+  background: rgba(255, 255, 255, 0.05);
+}
+@media (hover: hover) {
+  .cell:hover:not(.taken):not(.game-over) { background: rgba(255, 255, 255, 0.05); }
+}
+.cell.taken { cursor: default; pointer-events: none; }
+.cell.x { color: var(--x); text-shadow: 0 0 10px var(--x-glow), 0 0 30px var(--x-glow); }
+.cell.o { color: var(--o); text-shadow: 0 0 10px var(--o-glow), 0 0 30px var(--o-glow); }
+.cell.win-cell {
+  background: var(--gold-glow) !important;
+  animation: winBounce 0.45s ease;
+}
+.cell.win-cell.x { box-shadow: inset 0 0 18px var(--x-glow), 0 0 14px var(--x-glow); }
+.cell.win-cell.o { box-shadow: inset 0 0 18px var(--o-glow), 0 0 14px var(--o-glow); }
+@keyframes winBounce {
+  0% { transform: scale(1); }
+  25% { transform: scale(1.15); }
+  50% { transform: scale(0.95); }
+  75% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+.cell.draw-cell { animation: drawPulse 0.8s ease-in-out infinite alternate; }
+@keyframes drawPulse { from { opacity: 1; } to { opacity: 0.45; } }
+.hud {
+  flex-shrink: 0;
+  padding: 8px 14px 10px;
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+  z-index: 10;
+}
+.score-row {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  margin-bottom: 6px;
+}
+.s-item { text-align: center; }
+.s-lbl {
+  display: block;
+  font-size: 0.55rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: var(--text3);
+  margin-bottom: 1px;
+}
+.s-val {
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-family: var(--font-display);
+}
+.x-s .s-val { color: var(--x); }
+.o-s .s-val { color: var(--o); }
+.d-s .s-val { color: var(--text2); }
+.act-row {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+.a-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--t);
+  -webkit-tap-highlight-color: transparent;
+}
+.a-btn svg { width: 20px; height: 20px; }
+.a-btn:active { transform: scale(0.9); background: rgba(255, 255, 255, 0.06); color: var(--text); }
+.a-btn.highlight { background: var(--accent-glow); border-color: var(--accent); color: var(--text); }
+.intro-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 5, 14, 0.97);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 110;
+  animation: introFadeIn 0.4s ease;
+}
+@keyframes introFadeIn { from { opacity: 0; } to { opacity: 1; } }
+.intro-content { text-align: center; }
+.intro-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.itro-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  animation: slideLeft 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  opacity: 0;
+}
+.itro-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  animation: slideRight 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  opacity: 0;
+}
+@keyframes slideLeft { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes slideRight { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+.itro-name {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+.itro-sym {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  font-weight: 800;
+  font-family: var(--font-display);
+}
+.itro-vs {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--text3);
+  animation: vsPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s forwards;
+  opacity: 0;
+}
+@keyframes vsPop { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: scale(1); } }
+.itro-turn {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--accent);
+  animation: turnFade 0.6s ease 1.2s forwards;
+  opacity: 0;
+  text-shadow: 0 0 20px var(--accent-glow);
+}
+@keyframes turnFade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.drawer {
+  position: fixed;
+  bottom: -23px;
+  left: 0;
+  right: 0;
+  height: var(--drawer-h);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-radius: 18px 18px 0 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--drawer-h) - 42px));
+  transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+  box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.5);
+}
+.drawer.open { transform: translateY(0); }
+.drawer-notch {
+  width: 36px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+  margin: 8px auto 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.drawer-tabs {
+  display: flex;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.d-tab {
+  flex: 1;
+  padding: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text2);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all var(--t);
+  -webkit-tap-highlight-color: transparent;
+}
+.d-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.drawer-body { flex: 1; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+.d-panel { display: none; flex-direction: column; height: 100%; padding: 4px 10px 8px; }
+.d-panel.active { display: flex; }
+.emoji-row {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+  justify-content: center;
+  padding: 2px 0;
+}
+.e-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.25rem;
+  padding: 4px;
+  min-width: 38px;
+  min-height: 38px;
+  border-radius: var(--r-sm);
+  transition: transform var(--t), background var(--t);
+  -webkit-tap-highlight-color: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.e-btn:active { background: rgba(255, 255, 255, 0.06); transform: scale(1.2); }
+.chat-log {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 0;
+}
+.chat-log::-webkit-scrollbar { width: 3px; }
+.chat-log::-webkit-scrollbar-track { background: transparent; }
+.chat-log::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.06); border-radius: 2px; }
+.msg {
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  max-width: 88%;
+  word-break: break-word;
+  animation: msgIn 0.12s ease;
+}
+.msg.local { background: rgba(124, 58, 237, 0.12); align-self: flex-end; }
+.msg.remote { background: rgba(255, 255, 255, 0.04); align-self: flex-start; }
+.msg.sys { background: transparent; align-self: center; font-size: 0.65rem; color: var(--text3); font-style: italic; }
+.msg.emoji-only { font-size: 1.8rem; background: transparent; align-self: center; padding: 0 4px; }
+@keyframes msgIn { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
+.msg-sender { display: block; font-size: 0.58rem; color: var(--text3); margin-bottom: 1px; font-weight: 600; }
+.msg-time { display: block; font-size: 0.52rem; color: var(--text3); margin-top: 1px; text-align: right; }
+.chat-bar {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+  padding-top: 6px;
+}
+.chat-bar input {
+  flex: 1;
+  padding: 10px 12px;
+  min-height: 40px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-size: 0.82rem;
+  transition: border-color var(--t);
+}
+.chat-bar input:focus { border-color: var(--accent); }
+.hist-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.65rem;
+  letter-spacing: 1px;
+  color: var(--text2);
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.m-count { font-size: 0.65rem; color: var(--text3); font-family: var(--font-display); }
+.hist-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 3px 0;
+  min-height: 0;
+}
+.hist-list::-webkit-scrollbar { width: 3px; }
+.hist-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.06); border-radius: 2px; }
+.h-item {
+  font-size: 0.74rem;
+  color: var(--text2);
+  padding: 3px 6px;
+  border-radius: 4px;
+  display: flex;
+  justify-content: space-between;
+}
+.h-item .hp { font-weight: 700; }
+.h-item .hp.x-move { color: var(--x); }
+.h-item .hp.o-move { color: var(--o); }
+.h-item .hp-pos { color: var(--text3); font-size: 0.62rem; }
+.h-item .hp-num { color: var(--text3); font-size: 0.6rem; }
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  animation: fadeIn 0.2s ease;
+}
+.overlay.hidden { display: none; }
+.ov-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 28px 24px;
+  text-align: center;
+  max-width: 300px;
+  width: 88%;
+  animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.9) translateY(10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.ov-spinner {
+  width: 28px;
+  height: 28px;
+  margin: 0 auto 12px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.ov-card h3 { font-size: 0.95rem; margin-bottom: 6px; color: var(--orange); letter-spacing: 1px; }
+.ov-card h2 { font-size: 1.2rem; margin-bottom: 14px; letter-spacing: 1px; }
+.ov-card p { color: var(--text2); font-size: 0.8rem; }
+.ov-num { margin-top: 6px; font-size: 0.68rem !important; color: var(--text3) !important; }
+.winner-card { padding: 32px 24px; }
+.winner-icon { font-size: 3rem; margin-bottom: 8px; }
+.ov-actions { display: flex; gap: 8px; justify-content: center; margin-top: 16px; }
+.ov-actions .btn { flex: 1; }
+#toast-container {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  pointer-events: none;
+  max-width: 460px;
+  margin: 0 auto;
+}
+.toast {
+  padding: 10px 14px;
+  border-radius: var(--r-sm);
+  font-size: 0.78rem;
+  font-weight: 500;
+  pointer-events: auto;
+  animation: toastIn 0.22s ease;
+  max-width: 100%;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+.toast-info { background: rgba(124, 58, 237, 0.92); color: #fff; }
+.toast-success { background: rgba(34, 197, 94, 0.92); color: #fff; }
+.toast-error { background: rgba(239, 68, 68, 0.92); color: #fff; }
+.toast-warning { background: rgba(245, 158, 11, 0.92); color: #fff; }
+@keyframes toastIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@media (min-width: 640px) {
+  .drawer {
+    max-width: 480px;
+    left: 50%;
+    transform: translateX(-50%) translateY(calc(var(--drawer-h) - 42px));
+  }
+  .drawer.open { transform: translateX(-50%) translateY(0); }
+  .frame { max-width: min(60vmin, 400px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .drawer { transition: none; }
+  .s-turn.my-turn { animation: none; box-shadow: 0 0 0 1px var(--accent); }
+  .cell.win-cell { animation: none; }
+  .intro-bg { animation: none; }
+  .itro-left, .itro-right, .itro-vs, .itro-turn { animation: none; opacity: 1; }
+}
+.hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="toast-container"></div>
+
+  <div class="app">
+
+    <!-- ========== LOBBY ========== -->
+    <div id="lobby-screen" class="screen active">
+      <div class="brand">
+        <div class="logo-mark">
+          <span class="lm-x">✕</span><span class="lm-o">◯</span>
+        </div>
+        <h1 class="logo-text">TIC–TAC–TOE</h1>
+        <p class="logo-sub">P2P MULTIPLAYER</p>
+      </div>
+
+      <div class="lobby-panel">
+        <div class="field">
+          <label for="player-name">NAME</label>
+          <input type="text" id="player-name" placeholder="Enter your name" maxlength="20" autocomplete="off" />
+        </div>
+
+        <div class="field">
+          <label>BOARD</label>
+          <div class="size-grid" id="size-grid">
+            <button class="s-btn active" data-size="3">3×3</button>
+            <button class="s-btn" data-size="4">4×4</button>
+            <button class="s-btn" data-size="5">5×5</button>
+            <button class="s-btn" data-size="6">6×6</button>
+            <button class="s-btn" data-size="7">7×7</button>
+            <button class="s-btn" data-size="8">8×8</button>
+            <button class="s-btn" data-size="9">9×9</button>
+            <button class="s-btn" data-size="10">10×10</button>
+          </div>
+          <div class="win-hint" id="win-hint">Win: 3 in a row</div>
+        </div>
+
+        <div class="lobby-actions">
+          <button id="create-room-btn" class="btn primary">CREATE ROOM</button>
+          <button id="join-room-btn" class="btn ghost">JOIN ROOM</button>
+        </div>
+
+        <div id="join-area" class="join-area hidden">
+          <div class="divider"></div>
+          <label class="pin-label">ROOM PIN</label>
+          <div class="pin-digits" id="pin-digits">
+            <input type="text" class="p-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-idx="0" />
+            <input type="text" class="p-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-idx="1" />
+            <input type="text" class="p-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-idx="2" />
+            <input type="text" class="p-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-idx="3" />
+          </div>
+          <div class="pin-actions">
+            <button id="connect-btn" class="btn primary tight">CONNECT</button>
+            <button id="cancel-join-btn" class="btn ghost tight">CANCEL</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== WAITING ========== -->
+    <div id="waiting-screen" class="screen hidden">
+      <div class="waiting-panel">
+        <h2 class="wait-title">ROOM CREATED</h2>
+        <div class="pin-show" id="pin-show">
+          <span class="ps-digit" id="ps-0">-</span>
+          <span class="ps-digit" id="ps-1">-</span>
+          <span class="ps-digit" id="ps-2">-</span>
+          <span class="ps-digit" id="ps-3">-</span>
+        </div>
+        <button id="copy-room-btn" class="btn ghost tight">COPY PIN</button>
+        <p class="wait-hint">Share this PIN with your opponent</p>
+        <div class="wait-anim">
+          <span class="w-dot"></span>
+          <span class="w-dot"></span>
+          <span class="w-dot"></span>
+        </div>
+        <p class="wait-msg">Awaiting player...</p>
+        <button id="cancel-room-btn" class="btn ghost tight">CANCEL</button>
+      </div>
+    </div>
+
+    <!-- ========== GAME ========== -->
+    <div id="game-screen" class="screen hidden">
+      <!-- Top Bar -->
+      <div class="top-bar">
+        <div class="vs-row">
+          <span class="vs-player" id="vs-p1">
+            <span class="vs-name" id="p1-name">You</span>
+            <span class="vs-sym x-color" id="p1-sym">X</span>
+          </span>
+          <span class="vs-div">vs</span>
+          <span class="vs-player" id="vs-p2">
+            <span class="vs-sym o-color" id="p2-sym">O</span>
+            <span class="vs-name" id="p2-name">Opponent</span>
+          </span>
+        </div>
+        <div class="vs-status">
+          <span class="s-dot on" id="s-dot"></span>
+          <span class="s-room" id="s-room"></span>
+          <span class="s-turn" id="s-turn">YOUR TURN</span>
+        </div>
+      </div>
+
+      <!-- Board -->
+      <div class="arena">
+        <div class="frame">
+          <div id="board" class="board"></div>
+        </div>
+      </div>
+
+      <!-- Bottom HUD -->
+      <div class="hud">
+        <div class="score-row">
+          <div class="s-item x-s">
+            <span class="s-lbl">X</span>
+            <span class="s-val" id="s-x">0</span>
+          </div>
+          <div class="s-item d-s">
+            <span class="s-lbl">DRAW</span>
+            <span class="s-val" id="s-d">0</span>
+          </div>
+          <div class="s-item o-s">
+            <span class="s-lbl">O</span>
+            <span class="s-val" id="s-o">0</span>
+          </div>
+        </div>
+        <div class="act-row">
+          <button id="chat-btn" class="a-btn" aria-label="Chat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </button>
+          <button id="rematch-btn" class="a-btn" aria-label="Rematch">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          </button>
+          <button id="quit-btn" class="a-btn" aria-label="Quit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Drawer -->
+      <div id="drawer" class="drawer">
+        <div class="drawer-notch"></div>
+        <div class="drawer-tabs">
+          <button class="d-tab active" data-panel="chat">CHAT</button>
+          <button class="d-tab" data-panel="history">MOVES</button>
+        </div>
+        <div class="drawer-body">
+          <div class="d-panel active" id="panel-chat">
+            <div class="emoji-row">
+              <button class="e-btn">&#128522;</button>
+              <button class="e-btn">&#128514;</button>
+              <button class="e-btn">&#128077;</button>
+              <button class="e-btn">&#127881;</button>
+              <button class="e-btn">&#128525;</button>
+              <button class="e-btn">&#128170;</button>
+              <button class="e-btn">&#128079;</button>
+              <button class="e-btn">&#10024;</button>
+            </div>
+            <div id="chat-log" class="chat-log"></div>
+            <div class="chat-bar">
+              <input type="text" id="chat-input" placeholder="Type a message..." maxlength="200" />
+              <button id="chat-send" class="btn small primary">SEND</button>
+            </div>
+          </div>
+          <div class="d-panel" id="panel-history">
+            <div class="hist-head">
+              <span>MOVES</span>
+              <span id="move-count" class="m-count">0</span>
+            </div>
+            <div id="hist-list" class="hist-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== OVERLAYS ========== -->
+    <div id="intro-overlay" class="overlay hidden">
+      <div class="intro-bg">
+        <div class="intro-content">
+          <div class="intro-row">
+            <span class="itro-left" id="itro-left">
+              <span class="itro-name" id="itro-p1-name">Player</span>
+              <span class="itro-sym x-color" id="itro-p1-sym">X</span>
+            </span>
+            <span class="itro-vs">VS</span>
+            <span class="itro-right" id="itro-right">
+              <span class="itro-sym o-color" id="itro-p2-sym">O</span>
+              <span class="itro-name" id="itro-p2-name">Opponent</span>
+            </span>
+          </div>
+          <div class="itro-turn" id="itro-turn">YOUR TURN</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="winner-overlay" class="overlay hidden">
+      <div class="ov-card winner-card">
+        <div class="winner-icon" id="winner-icon">&#127942;</div>
+        <h2 id="winner-text">Player Wins!</h2>
+        <div class="ov-actions">
+          <button id="play-again-btn" class="btn primary">PLAY AGAIN</button>
+          <button id="new-match-btn" class="btn ghost">NEW MATCH</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="loading-overlay" class="overlay hidden">
+      <div class="ov-card">
+        <div class="ov-spinner"></div>
+        <p id="loading-text">Connecting...</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================
+   SoundManager — Web Audio API sound effects
+   ============================================ */
+class SoundManager {
+  constructor() {
+    this.ctx = null;
+    this.enabled = true;
+  }
+
+  _getCtx() {
+    if (!this.ctx) {
+      const Ctor = window.AudioContext || window.webkitAudioContext;
+      if (!Ctor) { this.enabled = false; return null; }
+      this.ctx = new Ctor();
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    return this.ctx;
+  }
+
+  _tone(freq, duration, type, vol = 0.15) {
+    const ctx = this._getCtx();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(vol, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + duration);
+  }
+
+  play(type) {
+    if (!this.enabled) return;
+    try {
+      if (type === 'move') this._tone(660, 0.07, 'sine', 0.1);
+      else if (type === 'win') {
+        this._tone(523, 0.1, 'sine');
+        setTimeout(() => this._tone(659, 0.1, 'sine'), 100);
+        setTimeout(() => this._tone(784, 0.22, 'sine'), 200);
+      } else if (type === 'draw') {
+        this._tone(400, 0.12, 'sine');
+        setTimeout(() => this._tone(350, 0.22, 'sine'), 120);
+      } else if (type === 'chat') this._tone(880, 0.05, 'sine', 0.05);
+      else if (type === 'error') {
+        this._tone(300, 0.12, 'sawtooth', 0.08);
+        setTimeout(() => this._tone(200, 0.18, 'sawtooth', 0.08), 120);
+      } else if (type === 'join') {
+        this._tone(440, 0.08, 'sine');
+        setTimeout(() => this._tone(660, 0.12, 'sine'), 80);
+      }
+    } catch (_) {}
+  }
+}
+
+/* ============================================
+   Game — Core logic
+   ============================================ */
+class Game {
+  constructor(boardSize) {
+    this.boardSize = boardSize;
+    this.board = [];
+    this.currentPlayer = 'X';
+    this.winner = null;
+    this.winningCells = [];
+    this.moveHistory = [];
+    this.draw = false;
+    this.gameOver = false;
+    this.winLength = this._computeWinLength();
+    this._initBoard();
+  }
+
+  _computeWinLength() {
+    if (this.boardSize <= 5) return 3;
+    if (this.boardSize <= 7) return 4;
+    return 5;
+  }
+
+  _initBoard() {
+    this.board = Array.from({ length: this.boardSize }, () =>
+      Array(this.boardSize).fill(null)
+    );
+  }
+
+  makeMove(row, col, player) {
+    if (this.gameOver) return false;
+    if (row < 0 || row >= this.boardSize || col < 0 || col >= this.boardSize) return false;
+    if (this.board[row][col] !== null) return false;
+    if (player !== this.currentPlayer) return false;
+
+    this.board[row][col] = player;
+    this.moveHistory.push({ row, col, player, moveNum: this.moveHistory.length + 1 });
+
+    const winCells = this._checkWin(row, col, player);
+    if (winCells) {
+      this.winner = player;
+      this.winningCells = winCells;
+      this.gameOver = true;
+      return 'win';
+    }
+
+    if (this._isDraw()) {
+      this.draw = true;
+      this.gameOver = true;
+      return 'draw';
+    }
+
+    this.currentPlayer = this.currentPlayer === 'X' ? 'O' : 'X';
+    return 'continue';
+  }
+
+  _checkWin(row, col, player) {
+    const dirs = [
+      { dr: 0, dc: 1 },
+      { dr: 1, dc: 0 },
+      { dr: 1, dc: 1 },
+      { dr: 1, dc: -1 }
+    ];
+
+    for (const { dr, dc } of dirs) {
+      const cells = [];
+      let r = row, c = col;
+      while (r >= 0 && r < this.boardSize && c >= 0 && c < this.boardSize && this.board[r][c] === player) {
+        cells.push({ row: r, col: c });
+        r += dr;
+        c += dc;
+      }
+      r = row - dr;
+      c = col - dc;
+      while (r >= 0 && r < this.boardSize && c >= 0 && c < this.boardSize && this.board[r][c] === player) {
+        cells.push({ row: r, col: c });
+        r -= dr;
+        c -= dc;
+      }
+      if (cells.length >= this.winLength) return cells;
+    }
+    return null;
+  }
+
+  _isDraw() {
+    for (let r = 0; r < this.boardSize; r++)
+      for (let c = 0; c < this.boardSize; c++)
+        if (this.board[r][c] === null) return false;
+    return true;
+  }
+
+  reset() {
+    this._initBoard();
+    this.currentPlayer = 'X';
+    this.winner = null;
+    this.winningCells = [];
+    this.moveHistory = [];
+    this.draw = false;
+    this.gameOver = false;
+  }
+
+  getState() {
+    return {
+      board: this.board.map(r => [...r]),
+      currentPlayer: this.currentPlayer,
+      winner: this.winner,
+      winningCells: this.winningCells.map(c => ({ ...c })),
+      moveHistory: this.moveHistory.map(m => ({ ...m })),
+      draw: this.draw,
+      gameOver: this.gameOver,
+      boardSize: this.boardSize
+    };
+  }
+
+  loadState(state) {
+    this.boardSize = state.boardSize;
+    this.board = state.board.map(r => [...r]);
+    this.currentPlayer = state.currentPlayer;
+    this.winner = state.winner;
+    this.winningCells = (state.winningCells || []).map(c => ({ ...c }));
+    this.moveHistory = (state.moveHistory || []).map(m => ({ ...m }));
+    this.draw = state.draw || false;
+    this.gameOver = state.gameOver || false;
+    this.winLength = this._computeWinLength();
+  }
+}
+
+/* ============================================
+   PeerConnection — WebRTC via PeerJS
+   ============================================ */
+class PeerConnection {
+  constructor() {
+    this.peer = null;
+    this.conn = null;
+    this.peerId = null;
+    this.isHost = false;
+    this.onData = null;
+    this.onDisconnect = null;
+    this.onConnection = null;
+    this.onError = null;
+    this._hb = null;
+  }
+
+  createRoom() {
+    return new Promise((resolve, reject) => {
+      this.isHost = true;
+      const tryPin = () => {
+        const pin = String(Math.floor(1000 + Math.random() * 9000));
+        this.peer = new Peer(pin);
+        this.peer.on('open', (id) => { this.peerId = id; resolve(id); });
+        this.peer.on('connection', (conn) => { this._wire(conn); conn.on('open', () => { if (this.onConnection) this.onConnection(); }); });
+        this.peer.on('error', (err) => {
+          if (err.type === 'unavailable-id') { this.peer.destroy(); tryPin(); }
+          else { if (this.onError) this.onError(err); reject(err); }
+        });
+      };
+      tryPin();
+    });
+  }
+
+  joinRoom(roomId) {
+    return new Promise((resolve, reject) => {
+      this.isHost = false;
+      this.peer = new Peer();
+      this.peer.on('open', () => {
+        const conn = this.peer.connect(roomId, { reliable: true });
+        this._wire(conn);
+        const t = setTimeout(() => { if (!conn.open) reject(new Error('timeout')); }, 15000);
+        conn.on('open', () => { clearTimeout(t); this.peerId = roomId; resolve(); });
+      });
+      this.peer.on('error', (err) => { if (this.onError) this.onError(err); reject(err); });
+    });
+  }
+
+  _wire(conn) {
+    this.conn = conn;
+    conn.on('data', (d) => { if (this.onData) this.onData(d); });
+    conn.on('close', () => { this._stopHb(); if (this.onDisconnect) this.onDisconnect(); });
+    conn.on('error', (err) => { if (this.onError) this.onError(err); });
+    this._startHb();
+  }
+
+  _startHb() {
+    this._stopHb();
+    this._hb = setInterval(() => {
+      if (this.conn && this.conn.open) this.conn.send({ type: 'heartbeat', ts: Date.now() });
+    }, 5000);
+  }
+
+  _stopHb() { if (this._hb) { clearInterval(this._hb); this._hb = null; } }
+
+  send(data) { if (this.conn) { try { this.conn.send(data); return true; } catch (_) {} } return false; }
+
+  disconnect() {
+    this._stopHb();
+    if (this.conn) { this.conn.close(); this.conn = null; }
+    if (this.peer) { this.peer.destroy(); this.peer = null; }
+  }
+}
+
+/* ============================================
+   ToastManager
+   ============================================ */
+class ToastManager {
+  constructor(container) {
+    this.container = container;
+  }
+
+  show(msg, type = 'info', duration = 3000) {
+    const el = document.createElement('div');
+    el.className = 'toast toast-' + type;
+    el.textContent = msg;
+    this.container.appendChild(el);
+    setTimeout(() => { if (el.parentNode) el.remove(); }, duration);
+  }
+}
+
+/* ============================================
+   UIManager — orchestrates everything
+   ============================================ */
+class UIManager {
+  constructor() {
+    this.sound = new SoundManager();
+    this.toast = new ToastManager(document.getElementById('toast-container'));
+    this.game = null;
+    this.peer = new PeerConnection();
+    this.playerSymbol = null;
+    this.isMyTurn = false;
+    this.scores = { X: 0, O: 0, draws: 0 };
+    this.selectedBoardSize = 3;
+    this.playerName = '';
+    this.opponentName = 'Opponent';
+    this.reconnectAttempts = 0;
+    this.maxReconnectAttempts = 5;
+    this._reconnectTimer = null;
+    this._awaitingConfig = false;
+    this._configTimeout = null;
+    this._cacheDom();
+    this._loadScores();
+    this._loadName();
+    this._bindEvents();
+    this._showScreen('lobby');
+  }
+
+  _cacheDom() {
+    this.els = {
+      lobby: document.getElementById('lobby-screen'),
+      waiting: document.getElementById('waiting-screen'),
+      game: document.getElementById('game-screen'),
+      winnerOverlay: document.getElementById('winner-overlay'),
+      reconnectOverlay: document.getElementById('reconnect-overlay'),
+      loadingOverlay: document.getElementById('loading-overlay'),
+
+      playerName: document.getElementById('player-name'),
+      sizeBtns: document.querySelectorAll('.s-btn'),
+      winHint: document.getElementById('win-hint'),
+      createRoom: document.getElementById('create-room-btn'),
+      joinRoom: document.getElementById('join-room-btn'),
+      joinArea: document.getElementById('join-area'),
+      pinDigits: document.querySelectorAll('.p-digit'),
+      connectBtn: document.getElementById('connect-btn'),
+      cancelJoin: document.getElementById('cancel-join-btn'),
+
+      psDigits: [
+        document.getElementById('ps-0'),
+        document.getElementById('ps-1'),
+        document.getElementById('ps-2'),
+        document.getElementById('ps-3')
+      ],
+      copyRoomBtn: document.getElementById('copy-room-btn'),
+      cancelRoom: document.getElementById('cancel-room-btn'),
+
+      board: document.getElementById('board'),
+      sDot: document.getElementById('s-dot'),
+      sRoom: document.getElementById('s-room'),
+
+      p1Sym: document.getElementById('p1-sym'),
+      p1Name: document.getElementById('p1-name'),
+      vsP1: document.getElementById('vs-p1'),
+      p2Sym: document.getElementById('p2-sym'),
+      p2Name: document.getElementById('p2-name'),
+      vsP2: document.getElementById('vs-p2'),
+      turnLabel: document.getElementById('s-turn'),
+
+      sX: document.getElementById('s-x'),
+      sO: document.getElementById('s-o'),
+      sD: document.getElementById('s-d'),
+
+      rematchBtn: document.getElementById('rematch-btn'),
+      quitBtn: document.getElementById('quit-btn'),
+      chatBtn: document.getElementById('chat-btn'),
+      playAgain: document.getElementById('play-again-btn'),
+      newMatchOverlay: document.getElementById('new-match-btn'),
+
+      winnerText: document.getElementById('winner-text'),
+
+      drawer: document.getElementById('drawer'),
+      drawerTabs: document.querySelectorAll('.d-tab'),
+
+      chatInput: document.getElementById('chat-input'),
+      chatSend: document.getElementById('chat-send'),
+      chatLog: document.getElementById('chat-log'),
+
+      histList: document.getElementById('hist-list'),
+      moveCount: document.getElementById('move-count'),
+
+      rAttempt: document.getElementById('r-attempt'),
+      loadingText: document.getElementById('loading-text'),
+
+      introOverlay: document.getElementById('intro-overlay'),
+      introP1Name: document.getElementById('itro-p1-name'),
+      introP1Sym: document.getElementById('itro-p1-sym'),
+      introP2Name: document.getElementById('itro-p2-name'),
+      introP2Sym: document.getElementById('itro-p2-sym'),
+      introTurn: document.getElementById('itro-turn'),
+
+      emojiBtns: document.querySelectorAll('.e-btn')
+    };
+  }
+
+  _bindEvents() {
+    this.els.createRoom.addEventListener('click', () => this._onCreateRoom());
+    this.els.joinRoom.addEventListener('click', () => this._showJoinInput());
+    this.els.cancelJoin.addEventListener('click', () => this._hideJoinInput());
+    this.els.connectBtn.addEventListener('click', () => this._onJoinRoom());
+    this.els.copyRoomBtn.addEventListener('click', () => this._copyRoomId());
+    this.els.cancelRoom.addEventListener('click', () => this._cancelRoom());
+    this.els.playerName.addEventListener('input', () => this._saveName());
+
+    this.els.sizeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.els.sizeBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.selectedBoardSize = parseInt(btn.dataset.size);
+        this._updateWinHint();
+      });
+    });
+
+    this.els.pinDigits.forEach((inp, i) => {
+      inp.addEventListener('input', () => {
+        if (inp.value && i < 3) this.els.pinDigits[i + 1].focus();
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !inp.value && i > 0) this.els.pinDigits[i - 1].focus();
+        if (e.key === 'Enter') this._onJoinRoom();
+      });
+    });
+
+    this.els.rematchBtn.addEventListener('click', () => this._requestRestart());
+    this.els.quitBtn.addEventListener('click', () => this._goToLobby());
+    this.els.chatBtn.addEventListener('click', () => this._toggleDrawer());
+    this.els.playAgain.addEventListener('click', () => this._requestRestart());
+    this.els.newMatchOverlay.addEventListener('click', () => { this._hideOverlay('winner'); this._goToLobby(); });
+
+    const notch = document.querySelector('.drawer-notch');
+    if (notch) notch.addEventListener('click', () => this._toggleDrawer());
+
+    this.els.drawerTabs.forEach(tab => {
+      tab.addEventListener('click', () => this._switchDrawerTab(tab.dataset.panel));
+    });
+
+    this.els.chatSend.addEventListener('click', () => this._sendChat());
+    this.els.chatInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') this._sendChat(); });
+
+    this.els.emojiBtns.forEach(btn => {
+      btn.addEventListener('click', () => this._sendEmoji(btn.textContent));
+    });
+
+    this.peer.onData = (d) => this._handlePeerData(d);
+    this.peer.onDisconnect = () => this._handleDisconnect();
+    this.peer.onConnection = () => this._handleOpponentConnected();
+    this.peer.onError = (err) => this._handlePeerError(err);
+
+    this._updateWinHint();
+  }
+
+  _updateWinHint() {
+    let w = 3;
+    if (this.selectedBoardSize <= 5) w = 3;
+    else if (this.selectedBoardSize <= 7) w = 4;
+    else w = 5;
+    this.els.winHint.textContent = 'Win: ' + w + ' in a row';
+  }
+
+  _showScreen(name) {
+    ['lobby', 'waiting', 'game'].forEach(s => {
+      this.els[s].classList.toggle('active', s === name);
+      this.els[s].classList.toggle('hidden', s !== name);
+    });
+  }
+
+  _showOverlay(name) {
+    const map = { winner: this.els.winnerOverlay, reconnect: this.els.reconnectOverlay, loading: this.els.loadingOverlay };
+    if (map[name]) map[name].classList.remove('hidden');
+  }
+
+  _hideOverlay(name) {
+    const map = { winner: this.els.winnerOverlay, reconnect: this.els.reconnectOverlay, loading: this.els.loadingOverlay };
+    if (map[name]) map[name].classList.add('hidden');
+  }
+
+  _toggleDrawer() {
+    this.els.drawer.classList.toggle('open');
+    this.els.chatBtn.classList.toggle('highlight');
+  }
+
+  _switchDrawerTab(panel) {
+    this.els.drawerTabs.forEach(t => t.classList.toggle('active', t.dataset.panel === panel));
+    document.querySelectorAll('.d-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + panel));
+  }
+
+  _getPinFromInputs() {
+    let pin = '';
+    this.els.pinDigits.forEach(inp => { pin += inp.value; });
+    return pin;
+  }
+
+  _clearPinInputs() {
+    this.els.pinDigits.forEach(inp => { inp.value = ''; });
+  }
+
+  /* ============ Lobby ============ */
+
+  async _onCreateRoom() {
+    this.playerName = this.els.playerName.value.trim() || 'Player';
+    this._saveName();
+    this._showOverlay('loading');
+    this.els.loadingText.textContent = 'Creating room...';
+    try {
+      const roomId = await this.peer.createRoom();
+      this.playerSymbol = 'X';
+      this.isMyTurn = true;
+      this.scores = { X: 0, O: 0, draws: 0 };
+      this._saveScores();
+      this.game = new Game(this.selectedBoardSize);
+      this._hideOverlay('loading');
+      const digits = String(roomId);
+      this.els.psDigits.forEach((el, i) => { el.textContent = digits[i] || '-'; });
+      this._showScreen('waiting');
+      this.toast.show('Room created! Share the PIN.', 'success');
+    } catch (err) {
+      this._hideOverlay('loading');
+      this.toast.show('Failed: ' + err.message, 'error');
+    }
+  }
+
+  _showJoinInput() {
+    this.els.joinArea.classList.remove('hidden');
+    this.els.pinDigits[0].focus();
+  }
+
+  _hideJoinInput() {
+    this.els.joinArea.classList.add('hidden');
+    this._clearPinInputs();
+  }
+
+  async _onJoinRoom() {
+    const roomId = this._getPinFromInputs();
+    if (!roomId) { this.toast.show('Enter a 4-digit PIN', 'warning'); return; }
+    if (!/^\d{4}$/.test(roomId)) { this.toast.show('PIN must be 4 digits', 'warning'); return; }
+    this.playerName = this.els.playerName.value.trim() || 'Player';
+    this._saveName();
+    this._showOverlay('loading');
+    this.els.loadingText.textContent = 'Connecting...';
+    try {
+      await this.peer.joinRoom(roomId);
+      this.playerSymbol = 'O';
+      this.isMyTurn = false;
+      this._awaitingConfig = true;
+      this.els.loadingText.textContent = 'Receiving room config...';
+      this._configTimeout = setTimeout(() => {
+        if (this._awaitingConfig) {
+          this._awaitingConfig = false;
+          this._hideOverlay('loading');
+          this.peer.disconnect();
+          this.toast.show('Room config timeout', 'error');
+          this._showScreen('lobby');
+        }
+      }, 10000);
+    } catch (err) {
+      this._hideOverlay('loading');
+      this.toast.show('Failed: ' + err.message, 'error');
+    }
+  }
+
+  _cancelRoom() { this.peer.disconnect(); this._showScreen('lobby'); }
+
+  async _copyRoomId() {
+    let pin = '';
+    this.els.psDigits.forEach(el => { pin += el.textContent; });
+    try {
+      await navigator.clipboard.writeText(pin);
+      this.toast.show('PIN copied!', 'success');
+    } catch { this.toast.show('Copy failed', 'error'); }
+  }
+
+  /* ============ Game Start ============ */
+
+  _startGame() {
+    this.els.sRoom.textContent = this.peer.peerId;
+    this.els.p1Sym.textContent = this.playerSymbol;
+    this.els.p1Name.textContent = this.playerName;
+    this.els.p2Sym.textContent = this.playerSymbol === 'X' ? 'O' : 'X';
+    this.els.p2Name.textContent = this.opponentName;
+    this._updateConnectionStatus('on');
+    this._renderBoard();
+    this._updateUI();
+    this.els.drawer.classList.remove('open');
+    this.els.chatBtn.classList.remove('highlight');
+    this.peer.send({ type: 'player_info', name: this.playerName });
+    if (this.peer.isHost) this._hideOverlay('winner');
+    this._playIntro();
+  }
+
+  _playIntro() {
+    this.els.introP1Name.textContent = this.playerName;
+    this.els.introP1Sym.textContent = this.playerSymbol;
+    this.els.introP2Name.textContent = this.opponentName;
+    this.els.introP2Sym.textContent = this.playerSymbol === 'X' ? 'O' : 'X';
+    const isMe = this.playerSymbol === 'X';
+    this.els.introTurn.textContent = isMe ? 'YOUR TURN' : this.opponentName.toUpperCase() + '\'S TURN';
+    const noMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!noMotion) this.els.introOverlay.classList.remove('hidden');
+    setTimeout(() => {
+      this.els.introOverlay.classList.add('hidden');
+      this._showScreen('game');
+    }, noMotion ? 0 : 2600);
+  }
+
+  _handleOpponentConnected() {
+    if (this.game && this.els.board.children.length > 0) {
+      this.peer.send({ type: 'player_info', name: this.playerName });
+      this._updateConnectionStatus('on');
+      this._hideOverlay('reconnect');
+      if (this.game.gameOver) this._hideOverlay('winner');
+      this.toast.show(this.opponentName + ' reconnected!', 'success');
+      this.sound.play('join');
+    } else {
+      this.peer.send({ type: 'room_config', boardSize: this.selectedBoardSize });
+      this.peer.send({ type: 'player_info', name: this.playerName });
+      this._startGame();
+      this.sound.play('join');
+      this.toast.show(this.opponentName + ' connected!', 'success');
+    }
+  }
+
+  /* ============ Board ============ */
+
+  _renderBoard() {
+    const board = this.els.board;
+    board.innerHTML = '';
+    board.style.gridTemplateColumns = 'repeat(' + this.game.boardSize + ', 1fr)';
+
+    const isLarge = this.game.boardSize >= 7;
+    const fontSize = isLarge
+      ? 'clamp(0.65rem, ' + (36 / this.game.boardSize) + 'vw, 1.3rem)'
+      : 'clamp(0.95rem, ' + (60 / this.game.boardSize) + 'vw, 2.2rem)';
+
+    for (let r = 0; r < this.game.boardSize; r++) {
+      for (let c = 0; c < this.game.boardSize; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.row = r;
+        cell.dataset.col = c;
+        cell.style.fontSize = fontSize;
+        cell.addEventListener('click', () => this._onCellClick(r, c));
+        board.appendChild(cell);
+      }
+    }
+  }
+
+  _syncBoard() {
+    const cells = this.els.board.children;
+    for (let r = 0; r < this.game.boardSize; r++) {
+      for (let c = 0; c < this.game.boardSize; c++) {
+        const val = this.game.board[r][c];
+        if (val) {
+          const idx = r * this.game.boardSize + c;
+          const cell = cells[idx];
+          if (cell) { cell.textContent = val; cell.classList.add('taken', val.toLowerCase()); }
+        }
+      }
+    }
+  }
+
+  _onCellClick(row, col) {
+    if (!this.isMyTurn) return;
+    if (this.game.gameOver) return;
+    if (this.game.board[row][col] !== null) return;
+
+    const result = this.game.makeMove(row, col, this.playerSymbol);
+    if (!result) return;
+
+    this.sound.play('move');
+    this._updateBoardCell(row, col);
+    this._updateHistory();
+    this._updateUI();
+
+    this.peer.send({ type: 'move', row, col, player: this.playerSymbol });
+
+    if (result === 'win') this._handleWin(this.playerSymbol);
+    else if (result === 'draw') this._handleDraw();
+    else { this.isMyTurn = false; this._updateTurnDisplay(); }
+  }
+
+  _updateBoardCell(row, col) {
+    const cells = this.els.board.children;
+    const idx = row * this.game.boardSize + col;
+    const cell = cells[idx];
+    if (!cell) return;
+    const val = this.game.board[row][col];
+    cell.textContent = val;
+    cell.classList.add('taken', val.toLowerCase());
+    cell.style.animation = 'none';
+    void cell.offsetHeight;
+    cell.style.animation = 'fadeIn 0.15s ease';
+  }
+
+  _highlightWinningCells() {
+    const cells = this.els.board.children;
+    this.game.winningCells.forEach(({ row, col }) => {
+      const idx = row * this.game.boardSize + col;
+      const c = cells[idx];
+      if (c) c.classList.add('win-cell');
+    });
+  }
+
+  _updateUI() { this._updateTurnDisplay(); this._updateScores(); }
+
+  _updateTurnDisplay() {
+    const player = this.game.currentPlayer;
+    const isMe = player === this.playerSymbol;
+
+    this.els.turnLabel.textContent = isMe ? 'YOUR TURN' : this.opponentName.toUpperCase() + '\'S TURN';
+    this.els.turnLabel.classList.toggle('my-turn', isMe);
+
+    this.els.vsP2.classList.toggle('glow', !isMe && player === (this.playerSymbol === 'X' ? 'O' : 'X'));
+    this.els.vsP1.classList.toggle('glow', isMe);
+  }
+
+  _updateScores() {
+    this.els.sX.textContent = this.scores.X;
+    this.els.sO.textContent = this.scores.O;
+    this.els.sD.textContent = this.scores.draws;
+  }
+
+  _updateConnectionStatus(state) {
+    this.els.sDot.className = 's-dot ' + state;
+  }
+
+  /* ============ Win / Draw ============ */
+
+  _setGameOver() {
+    for (const cell of this.els.board.children) cell.classList.add('game-over');
+  }
+
+  _handleWin(winner) {
+    this.sound.play('win');
+    this._highlightWinningCells();
+    this._setGameOver();
+    this.isMyTurn = false;
+    this.scores[winner] = (this.scores[winner] || 0) + 1;
+    this._saveScores();
+    this._updateScores();
+    this._updateConnectionStatus('on');
+
+    const isMe = winner === this.playerSymbol;
+    this.els.winnerText.textContent = isMe
+      ? '\uD83C\uDF89 ' + this.playerName + ' Wins!'
+      : '\uD83C\uDF89 ' + this.opponentName + ' Wins!';
+    this._showOverlay('winner');
+  }
+
+  _handleDraw() {
+    this.sound.play('draw');
+    this.scores.draws = (this.scores.draws || 0) + 1;
+    this._saveScores();
+    this._updateScores();
+    const cells = this.els.board.children;
+    for (const cell of cells) cell.classList.add('draw-cell');
+    this._setGameOver();
+    this.els.winnerText.textContent = '\uD83E\uDD1D It\'s a Draw!';
+    this._showOverlay('winner');
+  }
+
+  _applyRemoteMove(row, col, player) {
+    const result = this.game.makeMove(row, col, player);
+    if (!result) return;
+    this.sound.play('move');
+    this._updateBoardCell(row, col);
+    this._updateHistory();
+    this._updateUI();
+    if (result === 'win') this._handleWin(player);
+    else if (result === 'draw') this._handleDraw();
+    else { this.isMyTurn = this.playerSymbol === this.game.currentPlayer; this._updateTurnDisplay(); }
+  }
+
+  /* ============ History ============ */
+
+  _updateHistory() {
+    const container = this.els.histList;
+    const history = this.game.moveHistory;
+    this.els.moveCount.textContent = String(history.length);
+    container.innerHTML = '';
+    history.forEach(m => {
+      const item = document.createElement('div');
+      item.className = 'h-item';
+      const pc = m.player === 'X' ? 'x-move' : 'o-move';
+      item.innerHTML = '<span><span class="hp-num">#' + m.moveNum + '</span> <span class="hp ' + pc + '">' + m.player + '</span></span><span class="hp-pos">(' + m.row + ', ' + m.col + ')</span>';
+      container.appendChild(item);
+    });
+    container.scrollTop = container.scrollHeight;
+  }
+
+  /* ============ Chat ============ */
+
+  _sendChat() {
+    const text = this.els.chatInput.value.trim();
+    if (!text) return;
+    this.els.chatInput.value = '';
+    this._addMsg(text, this.playerName, true);
+    this.peer.send({ type: 'chat', text });
+    this.sound.play('chat');
+  }
+
+  _sendEmoji(emoji) {
+    this._addMsg(emoji, this.playerName, true, true);
+    this.peer.send({ type: 'emoji', emoji });
+    this.sound.play('chat');
+  }
+
+  _addMsg(text, sender, isLocal, isEmoji) {
+    const container = this.els.chatLog;
+    const msg = document.createElement('div');
+    if (isEmoji) {
+      msg.className = 'msg emoji-only';
+      msg.textContent = text;
+    } else if (sender === 'System') {
+      msg.className = 'msg sys';
+      msg.textContent = text;
+    } else {
+      msg.className = 'msg ' + (isLocal ? 'local' : 'remote');
+      msg.innerHTML = '<span class="msg-sender">' + this._esc(sender) + '</span><span class="msg-text">' + this._esc(text) + '</span><span class="msg-time">' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '</span>';
+    }
+    container.appendChild(msg);
+    container.scrollTop = container.scrollHeight;
+  }
+
+  _esc(str) { const d = document.createElement('div'); d.textContent = str; return d.innerHTML; }
+
+  /* ============ Restart / Lobby ============ */
+
+  _requestRestart() { this.peer.send({ type: 'restart' }); this._doRestart(); }
+
+  _doRestart() {
+    this._hideOverlay('winner');
+    this.els.drawer.classList.remove('open');
+    this.els.chatBtn.classList.remove('highlight');
+    this.game.reset();
+    this.isMyTurn = this.playerSymbol === 'X';
+    this._renderBoard();
+    this._updateHistory();
+    this._updateUI();
+    this.els.moveCount.textContent = '0';
+    this._updateConnectionStatus('on');
+    this.toast.show('Game restarted!', 'info');
+  }
+
+  _goToLobby() {
+    if (this._reconnectTimer) { clearTimeout(this._reconnectTimer); this._reconnectTimer = null; }
+    if (this._configTimeout) { clearTimeout(this._configTimeout); this._configTimeout = null; }
+    this._awaitingConfig = false;
+    this.peer.disconnect();
+    this._hideOverlay('winner');
+    this._hideOverlay('reconnect');
+    this.els.drawer.classList.remove('open');
+    this.els.chatBtn.classList.remove('highlight');
+    this._showScreen('lobby');
+    this.game = null;
+    this.playerSymbol = null;
+    this.isMyTurn = false;
+    this.opponentName = 'Opponent';
+  }
+
+  /* ============ localStorage ============ */
+
+  _loadName() {
+    try {
+      const name = localStorage.getItem('ttt-name');
+      if (name) { this.playerName = name; this.els.playerName.value = name; }
+    } catch (_) {}
+  }
+
+  _saveName() {
+    this.playerName = this.els.playerName.value.trim() || 'Player';
+    try { localStorage.setItem('ttt-name', this.playerName); } catch (_) {}
+  }
+
+  _loadScores() {
+    try {
+      const d = localStorage.getItem('ttt-scores');
+      if (d) { const p = JSON.parse(d); this.scores = { X: p.X || 0, O: p.O || 0, draws: p.draws || 0 }; }
+    } catch (_) {}
+  }
+
+  _saveScores() {
+    try { localStorage.setItem('ttt-scores', JSON.stringify(this.scores)); } catch (_) {}
+  }
+
+  /* ============ Peer Data ============ */
+
+  _handlePeerData(data) {
+    switch (data.type) {
+      case 'player_info':
+        if (data.name) {
+          this.opponentName = data.name;
+          if (this.els.p2Name) this.els.p2Name.textContent = data.name;
+          if (this.game && !this.game.gameOver) this._updateTurnDisplay();
+        }
+        break;
+
+      case 'room_config':
+        if (this._awaitingConfig) {
+          this._awaitingConfig = false;
+          if (this._configTimeout) { clearTimeout(this._configTimeout); this._configTimeout = null; }
+          this.selectedBoardSize = data.boardSize;
+          this.scores = { X: 0, O: 0, draws: 0 };
+          this._saveScores();
+          this.game = new Game(data.boardSize);
+          this._hideOverlay('loading');
+          this._startGame();
+          this.toast.show('Connected!', 'success');
+          this.sound.play('join');
+        }
+        break;
+
+      case 'move':
+        if (!this.game || this.game.gameOver) break;
+        if (data.player === this.playerSymbol) break;
+        this._applyRemoteMove(data.row, data.col, data.player);
+        break;
+
+      case 'chat':
+        this._addMsg(data.text, this.opponentName, false);
+        this.sound.play('chat');
+        if (!this.els.drawer.classList.contains('open')) { this._switchDrawerTab('chat'); this._toggleDrawer(); }
+        break;
+
+      case 'emoji':
+        this._addMsg(data.emoji, this.opponentName, false, true);
+        this.sound.play('chat');
+        if (!this.els.drawer.classList.contains('open')) { this._switchDrawerTab('chat'); this._toggleDrawer(); }
+        break;
+
+      case 'restart':
+        this._doRestart();
+        break;
+
+      case 'new_match':
+        this._goToLobby();
+        break;
+
+      case 'request_state_sync':
+        if (this.game) this.peer.send({ type: 'state_sync', gameState: this.game.getState(), scores: this.scores });
+        break;
+
+      case 'state_sync':
+        if (this.game) {
+          this.game.loadState(data.gameState);
+          this.scores = data.scores || this.scores;
+          this._saveScores();
+          this._renderBoard();
+          this._syncBoard();
+          this._updateHistory();
+          this._updateUI();
+          this.isMyTurn = this.playerSymbol === this.game.currentPlayer;
+
+          if (this.game.winner) {
+            this._highlightWinningCells();
+            this._setGameOver();
+            const isMe = this.game.winner === this.playerSymbol;
+            this.els.winnerText.textContent = isMe ? '\uD83C\uDF89 ' + this.playerName + ' Wins!' : '\uD83C\uDF89 ' + this.opponentName + ' Wins!';
+            this._showOverlay('winner');
+          } else if (this.game.draw) {
+            for (const cell of this.els.board.children) cell.classList.add('draw-cell');
+            this._setGameOver();
+            this.els.winnerText.textContent = '\uD83E\uDD1D It\'s a Draw!';
+            this._showOverlay('winner');
+          }
+
+          this._hideOverlay('reconnect');
+          this._updateConnectionStatus('on');
+          this.toast.show('Game synced!', 'success');
+        }
+        break;
+
+      case 'heartbeat':
+        break;
+    }
+  }
+
+  /* ============ Disconnect / Reconnect ============ */
+
+  _handleDisconnect() {
+    this._updateConnectionStatus('off');
+    this._hideOverlay('winner');
+    this.els.drawer.classList.remove('open');
+    this.els.chatBtn.classList.remove('highlight');
+    this._showOverlay('reconnect');
+    this._startReconnect();
+  }
+
+  _startReconnect() {
+    this.reconnectAttempts = 0;
+    this._reconnectTimer = null;
+
+    if (this.peer.isHost) {
+      this._updateConnectionStatus('busy');
+      this.toast.show('Connection lost. Waiting for ' + this.opponentName + '...', 'warning');
+    } else {
+      this._tryReconnect();
+    }
+  }
+
+  _tryReconnect() {
+    this.reconnectAttempts++;
+    this.els.rAttempt.textContent = this.reconnectAttempts;
+
+    if (this.reconnectAttempts > this.maxReconnectAttempts) {
+      this.toast.show('Could not reconnect.', 'error');
+      this._hideOverlay('reconnect');
+      this._goToLobby();
+      return;
+    }
+
+    this._reconnectTimer = setTimeout(async () => {
+      try {
+        if (this.peer.isHost) return;
+
+        const roomId = this.peer.peerId;
+        this.peer.disconnect();
+
+        const tempPeer = new Peer();
+        await new Promise((resolve, reject) => {
+          tempPeer.on('open', () => {
+            const conn = tempPeer.connect(roomId, { reliable: true });
+            const timeout = setTimeout(() => reject(new Error('timeout')), 10000);
+            conn.on('open', () => {
+              clearTimeout(timeout);
+              this.peer.peer = tempPeer;
+              this.peer.conn = conn;
+              this.peer._wire(conn);
+              this._updateConnectionStatus('on');
+              this._hideOverlay('reconnect');
+              this.peer.send({ type: 'request_state_sync' });
+              this.peer.send({ type: 'player_info', name: this.playerName });
+              this.toast.show('Reconnected!', 'success');
+              this.sound.play('join');
+            });
+            conn.on('error', () => reject(new Error('conn error')));
+          });
+          tempPeer.on('error', () => reject(new Error('peer error')));
+        }).catch(() => {
+          tempPeer.destroy();
+          throw new Error('failed');
+        });
+      } catch {
+        this._tryReconnect();
+      }
+    }, 2000);
+  }
+
+  _handlePeerError(err) {
+    if (err.type === 'peer-unavailable') this.toast.show('Opponent unavailable', 'error');
+  }
+}
+
+/* ============================================
+   Initialize
+   ============================================ */
+document.addEventListener('DOMContentLoaded', () => { new UIManager(); });
+
+  </script>
+</body>
+</html>
